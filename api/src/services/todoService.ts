@@ -1,75 +1,91 @@
 import { HTTPException } from "hono/http-exception";
 import { prisma } from "../lib/prisma.js";
 import type z from "zod";
-import type { CreateTodoSchema, UpdateTodoStatusSchema, UpdateTodoTitleSchema, DeleteTodoShema } from "../schemas/todoSchema.js";
+import type {
+  CreateTodoSchema,
+  DeleteTodoShema
+} from "../schemas/todoSchema.js";
 
-export async function createTodo({ title , completed }: z.infer<typeof CreateTodoSchema>) {
-    try {
-        const createTodo = await prisma.todo.create({
-            data: {
-                title: title,
-                completed:completed
-            }
-        })
-        return createTodo
-    } catch (error) {
-        throw new HTTPException(400, {
-            message: `Impossible de cree un element actuellement veuillez reesayer plus tard !`
-        })
-    }
-}
-
-export async function getAllTodos() {
-    try {
-        const TodoElement = await prisma.todo.findMany()
-
-        return TodoElement;
-    } catch (error) {
-        throw new HTTPException(400, {
-            message: `Impossible de fetch les donnees pour le moment !`
-        })
-    }
-}
-
-export async function updateTodoStatus({ id, completed }: { id: number, completed: boolean }) {
+// ✅ Création d’un todo lié à un utilisateur
+export async function createTodo({
+  title,
+  completed,
+  userId
+}: { title: string; completed?: boolean; userId: number }) {
   try {
-    const changeStatus = await prisma.todo.update({
-      where: { id },
-      data: { completed }
-    })
-    return changeStatus
+    return await prisma.todo.create({
+      data: { title, completed, userId },
+    });
   } catch (error) {
     throw new HTTPException(400, {
-      message: `Impossible de changer le statut actuellement veuillez reesayer plus tard !`
-    })
+      message: "Impossible de créer un todo actuellement. Réessayez plus tard.",
+    });
   }
 }
 
-export async function updateTodoTitle({ id, title }: { id: number, title: string }) {
-    try {
-        const updateTitle = await prisma.todo.update({
-            where: { id: id },
-            data: {
-                title: title
-            }
-        })
-        return updateTitle
-    } catch (error) {
-        throw new HTTPException(400, {
-            message: `Impossible de modifier le titre pour le moment ! `
-        })
-    }
+// ✅ Récupération des todos pour un utilisateur
+export async function getAllTodos(userId: number) {
+  try {
+    return await prisma.todo.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+    });
+  } catch (error) {
+    throw new HTTPException(400, {
+      message: "Impossible de récupérer les todos actuellement.",
+    });
+  }
 }
 
+// ✅ Mise à jour du statut
+export async function updateTodoStatus({
+  id,
+  completed,
+}: {
+  id: number;
+  completed: boolean;
+}) {
+  try {
+    return await prisma.todo.update({
+      where: { id },
+      data: { completed },
+    });
+  } catch (error) {
+    throw new HTTPException(400, {
+      message:
+        "Impossible de changer le statut actuellement, veuillez réessayer plus tard !",
+    });
+  }
+}
+
+// ✅ Mise à jour du titre
+export async function updateTodoTitle({
+  id,
+  title,
+}: {
+  id: number;
+  title: string;
+}) {
+  try {
+    return await prisma.todo.update({
+      where: { id },
+      data: { title },
+    });
+  } catch (error) {
+    throw new HTTPException(400, {
+      message: "Impossible de modifier le titre pour le moment !",
+    });
+  }
+}
+
+// ✅ Suppression d’un todo
 export async function deleteElement(id: z.infer<typeof DeleteTodoShema>) {
-    try {
-        const deleteTodo = await prisma.todo.delete({
-            where: id,
-        })
-        return deleteTodo;
-    } catch (error) {
-        throw new HTTPException(400, {
-            message: `Impossible de supprimer l'élément actuellement veuillez réessayer plus tard !`
-        })
-    }
+  try {
+    return await prisma.todo.delete({ where: id });
+  } catch (error) {
+    throw new HTTPException(400, {
+      message:
+        "Impossible de supprimer l'élément actuellement, veuillez réessayer plus tard !",
+    });
+  }
 }
